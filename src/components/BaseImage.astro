@@ -20,9 +20,7 @@ const sizes = `(min-width: 768px) min(${width}px, calc(100vw - 5rem), ${heightBo
 <main class="flex flex-col min-h-screen max-h-screen w-full overflow-hidden">
 	<h1 class="sr-only">{imageAlt}</h1>
 	<div class="flex-1 flex items-center justify-center p-4 sm:p-8 md:p-10">
-		<div
-			class="image-container relative w-full h-full flex items-center justify-center"
-		>
+		<div class="relative w-full h-full flex items-center justify-center">
 			<a
 				href={fullSizeSrc}
 				target="_blank"
@@ -40,40 +38,19 @@ const sizes = `(min-width: 768px) min(${width}px, calc(100vw - 5rem), ${heightBo
 					loading="eager"
 					fetchpriority="high"
 					decoding="async"
-					class="max-w-full max-h-[calc(100vh-12rem)] w-auto h-auto object-contain rounded-xl border-2 border-slate-50 shadow-2xl transition-all duration-300 ease-in-out hover:-translate-y-1 hover:scale-105 hover:shadow-3xl"
+					class="max-w-full max-h-[calc(100vh-12rem)] w-auto h-auto object-contain rounded-xl border-2 border-slate-50 shadow-2xl motion-safe:transition-transform duration-300 ease-in-out motion-safe:hover:-translate-y-1 motion-safe:hover:scale-105"
 				/>
 			</a>
 		</div>
 	</div>
 	<div class="flex flex-wrap justify-center gap-4 pb-8 text-slate-700">
-		<a href="/" class="underline underline-offset-4">All photos</a>
-		{date && <time datetime={date.toISOString()}>{new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(date)}</time>}
+		<a href="/" class="underline underline-offset-4">
+			All photos
+		</a>
+		{date && (
+			<time datetime={date.toISOString()}>
+				{new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(date)}
+			</time>
+		)}
 	</div>
 </main>
-
-<style>
-	.image-container {
-		opacity: 0;
-		transform: translateY(20px);
-		animation: fadeInUp 0.5s ease-out forwards;
-	}
-
-	@keyframes fadeInUp {
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.image-container {
-			opacity: 1;
-			transform: none;
-			animation: none;
-		}
-		.image-container img {
-			transition: none;
-			transform: none;
-		}
-	}
-</style>

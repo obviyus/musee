@@ -1,4 +1,5 @@
 {
-	"$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxfmt/configuration_schema.json",
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"astro": {},
 	"useTabs": true
 }

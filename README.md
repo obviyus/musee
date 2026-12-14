@@ -14,7 +14,7 @@
 
 [Musée](https://www.collinsdictionary.com/dictionary/french-english/mus%C3%A9e) (pronounced *myu-zay*) is a self-hosted photo gallery that ships **ZERO** client-side JavaScript — and still keeps a true masonry layout with correct horizontal ordering, fully responsive, working even with JS disabled.
 
-The trick: Astro pre-computes the column distribution for every breakpoint at build time, and CSS media queries swap between the pre-rendered layouts. Even the animations are pure CSS. (It started life as a Remix experiment, then got rewritten on Astro — replacing the _excellent_ but Ruby-bound [`waschinski/photo-stream`](https://github.com/waschinski/photo-stream) I used to run.)
+Astro calculates each photo’s column and vertical offset at build time. CSS media queries reposition a single set of images, so the page keeps the same reading order at every width. Even the animations are pure CSS. (It started life as a Remix experiment, then got rewritten on Astro — replacing the _excellent_ but Ruby-bound [`waschinski/photo-stream`](https://github.com/waschinski/photo-stream) I used to run.)
 
 <a align="center" href="https://gallery.obviy.us/">
     <img src="images/preview.webp" alt="demo" width="100%">
@@ -107,8 +107,8 @@ The command checks that generated images contain no private metadata or unproces
 ## 🏛️ Architecture
 
 Musée achieves zero JavaScript by:
-- Pre-calculating masonry column distributions at build time for each breakpoint
-- Using CSS media queries to show/hide the appropriate pre-rendered layout
+- Computing masonry positions from image dimensions before the browser loads the photos
+- Using CSS media queries to arrange one link and responsive thumbnail per photo
 - Replacing React components with Astro components
 - Moving all date calculations to build time
 - Using pure CSS animations instead of JavaScript libraries
