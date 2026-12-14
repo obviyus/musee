@@ -1,62 +1,63 @@
-import type { GetImageResult } from "astro";
+import { getImage } from "astro:assets";
+import images from "./allImages";
+
+interface Photo {
+	src: string;
+	width: number;
+	height: number;
+}
 
 export interface ProcessedImage {
 	slug: string;
 	date: Date | null;
 	aliases: string[];
-	original: GetImageResult;
-	display: GetImageResult;
-	thumbnail: GetImageResult;
+	original: Photo;
+	display: Photo & { srcSet: string };
+	thumbnail: { src: string; srcSet: string };
 }
 
 let processedImages: Promise<ProcessedImage[]> | undefined;
 
-export async function getProcessedImages(): Promise<ProcessedImage[]> {
+export function getProcessedImages(): Promise<ProcessedImage[]> {
 	if (import.meta.env.DEV) return loadProcessedImages();
 	processedImages ??= loadProcessedImages();
 	return processedImages;
 }
 
-async function loadProcessedImages(): Promise<ProcessedImage[]> {
-	const { getImage } = await import("astro:assets");
-	const { default: images } = await import("./allImages");
-
-	const processed = await Promise.all(
+function loadProcessedImages(): Promise<ProcessedImage[]> {
+	return Promise.all(
 		images.map(async ({ metadata, slug, capturedAt, aliases }) => {
-			const [original, thumbnail] = await Promise.all([
-				getImage({
-					src: metadata,
-					format: "webp",
-				}),
-				getImage({
-					src: metadata,
-					width: 640,
-					quality: 80,
-					format: "webp",
-				}),
-			]);
-			// Reading the imported metadata directly marks private originals for publication.
-			const sourceWidth = original.attributes.width as number;
-			const displayWidth = Math.min(sourceWidth, 1920);
-			const maxWidth = Math.min(sourceWidth, 2560);
-			const display = await getImage({
+			// One transform family lets the download and display share the full-size WebP.
+			// Reading dimensions directly from metadata would publish the private source.
+			const image = await getImage({
 				src: metadata,
-				width: displayWidth,
-				widths: [...[640, 1280, 1920].filter((width) => width < maxWidth), maxWidth],
+				widths: [448, 640, 1280, 1920, 2560],
 				quality: 80,
 				format: "webp",
 			});
-
+			// Astro caps sorted candidates at the source width, including small originals.
+			const thumbnails = image.srcSet.values.filter(({ transform }) => transform.width! <= 640);
+			const display = image.srcSet.values.findLast(({ transform }) => transform.width! <= 1920)!;
 			return {
 				slug,
 				date: capturedAt === null ? null : new Date(capturedAt),
 				aliases,
-				original,
-				display,
-				thumbnail,
+				original: {
+					src: image.src,
+					width: image.attributes.width as number,
+					height: image.attributes.height as number,
+				},
+				display: {
+					src: display.url,
+					width: display.transform.width!,
+					height: display.transform.height!,
+					srcSet: image.srcSet.attribute,
+				},
+				thumbnail: {
+					src: thumbnails.at(-1)!.url,
+					srcSet: thumbnails.map(({ url, descriptor }) => `${url} ${descriptor}`).join(", "),
+				},
 			};
 		}),
 	);
-
-	return processed;
 }

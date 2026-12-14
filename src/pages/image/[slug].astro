@@ -11,16 +11,9 @@ export async function getStaticPaths() {
 		props: {
 			date: img.date,
 			slug: img.slug,
-			src: img.display.src,
-			srcSet: img.display.srcSet.attribute,
+			...img.display,
 			fullSizeSrc: img.original.src,
-			photo: {
-				src: img.original.src,
-				width: img.original.attributes.width as number,
-				height: img.original.attributes.height as number,
-			},
-			width: img.display.attributes.width as number,
-			height: img.display.attributes.height as number,
+			photo: img.original,
 			thumbnailSrc: img.thumbnail.src,
 			alt: `Image ${img.slug}`,
 		},

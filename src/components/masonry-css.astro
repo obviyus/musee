@@ -1,4 +1,5 @@
 ---
+import { createHash } from "node:crypto";
 import type { ProcessedImage } from "../utils/processedImages";
 
 interface Props {
@@ -6,191 +7,90 @@ interface Props {
 }
 
 const { images } = Astro.props;
+const breakpoints = [500, 1000, 1500, 2000];
+const sizes = breakpoints
+	.map((width, i) => `(min-width: ${width}px) ${100 / (i + 2)}vw`)
+	.reverse()
+	.concat("100vw")
+	.join(", ");
 
-// Pre-calculate column distributions for each breakpoint
-function distributeIntoColumns(items: ProcessedImage[], columnCount: number) {
-	const columns: ProcessedImage[][] = Array.from(
-		{ length: columnCount },
-		() => [],
-	);
-	// Distribute horizontally: 1,2,3,4 then 5,6,7,8
-	for (let i = 0; i < items.length; i++) {
-		columns[i % columnCount].push(items[i]);
+// All tiles share one grid row. Percentage margins resolve against the column
+// width, so the sum of the preceding height/width ratios is the exact offset.
+// Percentage padding resizes even when content-visibility skips layout and
+// the browser would otherwise reuse the tile's previous intrinsic height.
+let layout = images
+	.map(
+		({ original }, i) => `.tile${i}{padding-bottom:${(100 * original.height) / original.width}%}`,
+	)
+	.join("");
+for (const [index, minWidth] of breakpoints.entries()) {
+	const columns = index + 2;
+	const heights = Array<number>(columns).fill(0);
+	layout += `@media(min-width:${minWidth}px){.masonry{display:grid;grid-template-columns:repeat(${columns},minmax(0,1fr))}`;
+	for (const [i, { original }] of images.entries()) {
+		const column = i % columns;
+		layout += `.tile${i}{grid-column:${column + 1};margin-top:${Number((heights[column] * 100).toFixed(4))}%}`;
+		heights[column] += original.height / original.width;
 	}
-	return columns;
+	layout += "}";
 }
-
-const breakpoints = [
-	{ key: "mobile", columns: 1 },
-	{ key: "sm", columns: 2 },
-	{ key: "md", columns: 3 },
-	{ key: "lg", columns: 4 },
-	{ key: "xl", columns: 5 },
-] as const;
-
-const columnsByBreakpoint = Object.fromEntries(
-	breakpoints.map(({ key, columns }) => [
-		key,
-		distributeIntoColumns(images, columns),
-	]),
-) as Record<string, ProcessedImage[][]>;
+Astro.csp?.insertStyleHash(`sha256-${createHash("sha256").update(layout).digest("base64")}`);
 ---
 
-{
-	breakpoints.map(({ key, columns }) => (
-		<div class={`masonry-grid masonry-${key}`}>
-			{columnsByBreakpoint[key].map((column, colIndex) => (
-				<div class="masonry-column">
-					{column.map((image, index) => {
-						const globalIndex = colIndex + index * columns;
-						return (
-							<div
-								class={`masonry-item opacity-0 delay-${globalIndex % 5}`}
-							>
-								<a
-									href={`/image/${image.slug}/`}
-									aria-label={`View image ${image.slug}`}
-								>
-									<img
-										src={image.thumbnail.src as string}
-										width={
-											image.thumbnail.attributes
-												.width as number
-										}
-										height={
-											image.thumbnail.attributes
-												.height as number
-										}
-										alt={`Thumbnail for ${image.slug}`}
-										loading={globalIndex === 0 ? "eager" : "lazy"}
-										fetchpriority={globalIndex === 0 ? "high" : undefined}
-										decoding="async"
-										class="transition-transform duration-300 ease-in-out hover:-translate-y-1 hover:scale-110 will-change-transform"
-									/>
-								</a>
-							</div>
-						);
-					})}
-				</div>
-			))}
-		</div>
-	))
-}
+<style is:inline set:html={layout} />
+<div class="masonry">
+	{images.map(({ slug, thumbnail, original }, i) => (
+		<a class={`tile${i}`} href={`/image/${slug}/`} aria-label={`View image ${slug}`}>
+			<img
+				src={thumbnail.src}
+				srcset={thumbnail.srcSet}
+				sizes={sizes}
+				width={original.width}
+				height={original.height}
+				alt={`Thumbnail for ${slug}`}
+				loading={i === 0 ? "eager" : "lazy"}
+				fetchpriority={i === 0 ? "high" : undefined}
+				decoding="async"
+			/>
+		</a>
+	))}
+</div>
 
-<style>
-	.masonry-grid {
-		display: none;
+<style is:global>
+	.masonry {
+		align-items: start;
 		overflow: hidden;
 	}
 
-	.masonry-column {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		margin-right: -1px;
-	}
-
-	/* Mobile (default) */
-	.masonry-mobile {
-		display: flex;
-	}
-
-	@media (min-width: 500px) {
-		.masonry-mobile {
-			display: none;
-		}
-		.masonry-sm {
-			display: flex;
-		}
-	}
-
-	@media (min-width: 1000px) {
-		.masonry-sm {
-			display: none;
-		}
-		.masonry-md {
-			display: flex;
-		}
-	}
-
-	@media (min-width: 1500px) {
-		.masonry-md {
-			display: none;
-		}
-		.masonry-lg {
-			display: flex;
-		}
-	}
-
-	@media (min-width: 2000px) {
-		.masonry-lg {
-			display: none;
-		}
-		.masonry-xl {
-			display: flex;
-		}
-	}
-
-	.masonry-item {
-		width: 100%;
-		line-height: 0;
-		margin-top: -1px;
-		animation: fadeIn 0.5s ease-out forwards;
-	}
-
-	.delay-0 {
-		animation-delay: 0s;
-	}
-
-	.delay-1 {
-		animation-delay: 0.05s;
-	}
-
-	.delay-2 {
-		animation-delay: 0.1s;
-	}
-
-	.delay-3 {
-		animation-delay: 0.15s;
-	}
-
-	.delay-4 {
-		animation-delay: 0.2s;
-	}
-
-	.masonry-item:first-child {
-		margin-top: 0;
-	}
-
-	.masonry-item a {
+	.masonry a {
 		display: block;
-	}
-
-	.masonry-item img {
-		display: block;
+		position: relative;
+		grid-row: 1;
 		width: 100%;
-		height: auto;
+		height: 0;
+		content-visibility: auto;
+		overflow-clip-margin: 1px;
 	}
 
-	@keyframes fadeIn {
-		from {
-			opacity: 0;
-			transform: translateY(10px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
+	.masonry img {
+		position: absolute;
+		inset: 0;
+		/* Cover subpixel seams between adjacent tiles. */
+		width: calc(100% + 1px);
+		max-width: none;
+		height: calc(100% + 1px);
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.masonry-item {
-			opacity: 1;
-			animation: none;
+	.masonry a:is(:hover, :focus-visible) {
+		z-index: 1;
+	}
+
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.masonry a {
+			transition: transform 0.3s ease-in-out;
 		}
-		.masonry-item img {
-			transition: none;
-			transform: none;
+		.masonry a:hover {
+			transform: translateY(-0.25rem) scale(1.1);
 		}
 	}
 </style>
