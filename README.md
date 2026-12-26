@@ -104,6 +104,8 @@ $ bun run deploy:personal
 
 The command checks that generated images contain no private metadata or unprocessed original files, then publishes `dist/` to the production `master` branch of Cloudflare Pages project `musee`. Build from the private image store locally; commit and push code only.
 
+`deploy:personal` reads `CLOUDFLARE_API_TOKEN` from Bitwarden Secrets Manager through a local `bws_get_secret` helper and stops if the lookup fails. For your own site, change the project name and supply the token your own way.
+
 ## 🏛️ Architecture
 
 Musée achieves zero JavaScript by:

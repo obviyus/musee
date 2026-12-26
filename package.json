@@ -15,7 +15,7 @@
 		"photos:add": "bun src/scripts/importPhotos.ts",
 		"photos:restore": "bun src/scripts/restorePhotos.ts",
 		"verify:images": "bun src/scripts/verifyImages.ts",
-		"deploy:personal": "bun run build && bun run verify:images && bunx wrangler pages deploy dist/ --project-name musee --branch master",
+		"deploy:personal": "bun run build && bun run verify:images && CLOUDFLARE_API_TOKEN=\"$(bws_get_secret CLOUDFLARE_API_TOKEN)\" && export CLOUDFLARE_API_TOKEN && bunx wrangler pages deploy dist/ --project-name musee --branch master",
 		"format": "oxfmt --check .oxfmtrc.json astro.config.mjs package.json public/site.webmanifest src tsconfig.json",
 		"format:write": "oxfmt --write .oxfmtrc.json astro.config.mjs package.json public/site.webmanifest src tsconfig.json",
 		"preview": "bunx --bun astro preview",
